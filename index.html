@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Practical Library</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a30;--line:#263452;--text:#eef3ff;--muted:#9baaca;--accent:#7c9cff;--accent2:#a78bfa;--danger:#ff7185}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0,#1c2b55 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,Arial,sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:24px 16px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:24px}
+h1{font-size:clamp(24px,5vw,34px);margin:0}.sub{color:var(--muted);margin-top:4px}.status{font-size:13px;color:#b9c8e8;background:#18233d;border:1px solid var(--line);padding:9px 12px;border-radius:30px}
+.layout{display:grid;grid-template-columns:350px 1fr;gap:18px}.panel{background:rgba(18,26,48,.94);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 18px 45px #0003}
+h2{font-size:19px;margin:0 0 16px}.field{margin:12px 0}.field label{display:block;font-size:13px;color:#c4d0e9;margin-bottom:6px}
+input,select,textarea{width:100%;background:#0b1328;border:1px solid #344363;color:var(--text);border-radius:11px;padding:12px;font:inherit;outline:none}
+textarea{min-height:180px;resize:vertical;font-family:ui-monospace,monospace;font-size:13px}input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+button{border:0;border-radius:11px;padding:11px 14px;font:600 14px system-ui;cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#081126}
+button.secondary{background:#202d4a;color:var(--text);border:1px solid #354566}button.danger{background:#492437;color:#ffdbe1;border:1px solid #744052}
+button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.tools input{flex:1;min-width:180px}.tools select{width:auto;min-width:125px}
+.item{padding:15px;border:1px solid var(--line);border-radius:15px;background:#0f1830;margin:10px 0}.itemhead{display:flex;justify-content:space-between;gap:10px;align-items:start}.item h3{margin:0 0 5px;font-size:16px}.tag{font-size:11px;color:#d6ddff;background:#27365c;padding:5px 9px;border-radius:30px;white-space:nowrap}.desc{color:var(--muted);font-size:13px;margin:6px 0 12px}.empty{color:var(--muted);text-align:center;padding:35px 10px}.codeview{white-space:pre-wrap;overflow-wrap:anywhere;background:#080e1d;border:1px solid var(--line);padding:14px;border-radius:12px;font:12px/1.55 ui-monospace,monospace;max-height:420px;overflow:auto;margin-top:12px;display:none}.small{font-size:12px;color:var(--muted);line-height:1.5}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#eaf0ff;color:#10182c;padding:11px 16px;border-radius:12px;box-shadow:0 8px 30px #0007;display:none;z-index:5}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.wrap{padding:18px 12px 45px}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+ <div class="brand"><div class="logo">📚</div><div><h1>My Practical Library</h1><div class="sub">Your Java · DBMS · Python practicals, in one place</div></div></div>
+ <div class="status" id="status">Connecting to cloud database…</div>
+</header>
+<div class="layout">
+<section class="panel">
+<h2 id="formTitle">＋ Add a practical</h2>
+<form id="practicalForm">
+ <div class="field"><label for="name">Practical name *</label><input id="name" required maxlength="140" placeholder="e.g. Java program for inheritance"></div>
+ <div class="field"><label for="category">Category *</label><select id="category"><option>Java</option><option>DBMS</option><option>Python</option></select></div>
+ <div class="field"><label for="description">Short description (optional)</label><input id="description" maxlength="250" placeholder="What does this program do?"></div>
+ <div class="field"><label for="code">Paste code *</label><textarea id="code" placeholder="Paste your practical code here…" required></textarea></div>
+ <div class="field"><label for="file">Or upload a code/text file</label><input id="file" type="file" accept=".java,.py,.sql,.txt,.js,.c,.cpp,.html,.css"></div>
+ <div class="actions"><button id="saveBtn" type="submit">Save practical</button><button class="secondary" id="resetBtn" type="button">Clear</button></div>
+ <p class="small">Uploaded file text is saved in the cloud database. Keep a separate backup of important practicals.</p>
+</form>
+</section>
+<section class="panel">
+<h2>📖 Saved practicals</h2>
+<div class="tools"><input id="search" placeholder="Search practical name…"><select id="filter"><option value="">All categories</option><option>Java</option><option>DBMS</option><option>Python</option></select></div>
+<div id="list"><div class="empty">Loading your practicals…</div></div>
+</section>
+</div>
+<p class="small" style="margin:18px 4px">Public library: anyone with this website link can add, edit or delete entries. Internet is required to load and save cloud data.</p>
+</div>
+<div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://arqmckqvmehpdlflrdhz.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_geGWCXcXb5qHsskfl6C1fw_BjP2d8Vo";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+let rows = [], editingId = null;
+const $ = id => document.getElementById(id);
+function toast(msg){const t=$("toast");t.textContent=msg;t.style.display="block";setTimeout(()=>t.style.display="none",2600)}
+function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function resetForm(){editingId=null;$("practicalForm").reset();$("formTitle").textContent="＋ Add a practical";$("saveBtn").textContent="Save practical"}
+async function load(){
+ $("status").textContent="Connecting…";
+ const {data,error}=await db.from("practicals").select("*").order("created_at",{ascending:false});
+ if(error){$("status").textContent="Database connection error";$("list").innerHTML='<div class="empty">Could not load data: '+escapeHtml(error.message)+'</div>';return}
+ rows=data||[];$("status").textContent="☁ Connected · Cloud saved";render();
+}
+function render(){
+ const q=$("search").value.trim().toLowerCase(),cat=$("filter").value;
+ const found=rows.filter(r=>(!cat||r.category===cat)&&(!q||(r.name||"").toLowerCase().includes(q)));
+ if(!found.length){$("list").innerHTML='<div class="empty">No practicals found. Add your first practical using the form.</div>';return}
+ $("list").innerHTML=found.map(r=>`<article class="item">
+ <div class="itemhead"><div><h3>${escapeHtml(r.name)}</h3><div class="desc">${escapeHtml(r.description||"")}</div></div><span class="tag">${escapeHtml(r.category)}</span></div>
+ <div class="actions">
+ <button class="secondary" onclick="toggleCode('${r.id}')">View code</button>
+ <button class="secondary" onclick="copyCode('${r.id}')">Copy</button>
+ <button class="secondary" onclick="downloadCode('${r.id}')">Download</button>
+ <button class="secondary" onclick="editRow('${r.id}')">Edit</button>
+ <button class="danger" onclick="deleteRow('${r.id}')">Delete</button>
+ </div><pre class="codeview" id="code-${r.id}">${escapeHtml(r.code||"")}</pre></article>`).join("");
+}
+$("search").addEventListener("input",render);$("filter").addEventListener("change",render);
+$("file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;const txt=await f.text();$("code").value=txt;if(!$("name").value)$("name").value=f.name.replace(/\.[^.]+$/,"");toast("File loaded. Tap Save practical.");});
+$("practicalForm").addEventListener("submit",async e=>{
+ e.preventDefault();const payload={name:$("name").value.trim(),category:$("category").value,description:$("description").value.trim(),code:$("code").value,file_name:$("file").files[0]?.name||null};
+ if(!payload.code.trim()){toast("Please paste or upload code.");return}
+ $("saveBtn").disabled=true;$("saveBtn").textContent="Saving…";
+ const result=editingId?await db.from("practicals").update(payload).eq("id",editingId):await db.from("practicals").insert(payload);
+ $("saveBtn").disabled=false;$("saveBtn").textContent=editingId?"Update practical":"Save practical";
+ if(result.error){toast("Save failed: "+result.error.message);return}
+ toast(editingId?"Practical updated!":"Practical saved to cloud!");resetForm();await load();
+});
+$("resetBtn").addEventListener("click",resetForm);
+window.toggleCode=id=>{const el=$("code-"+id);el.style.display=el.style.display==="block"?"none":"block"};
+window.copyCode=async id=>{const r=rows.find(x=>x.id===id);try{await navigator.clipboard.writeText(r.code||"");toast("Code copied!")}catch(e){toast("Copy not supported in this browser.")}};
+window.downloadCode=id=>{const r=rows.find(x=>x.id===id);const ext=({Java:"java",DBMS:"sql",Python:"py"})[r.category]||"txt";const blob=new Blob([r.code||""],{type:"text/plain"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=(r.file_name||r.name.replace(/[^a-z0-9_-]/gi,"_")+"."+ext);a.click();URL.revokeObjectURL(a.href)};
+window.editRow=id=>{const r=rows.find(x=>x.id===id);editingId=id;$("name").value=r.name;$("category").value=r.category;$("description").value=r.description||"";$("code").value=r.code||"";$("formTitle").textContent="✎ Edit practical";$("saveBtn").textContent="Update practical";window.scrollTo({top:0,behavior:"smooth"})};
+window.deleteRow=async id=>{if(!confirm("Delete this practical permanently?"))return;const {error}=await db.from("practicals").delete().eq("id",id);if(error){toast("Delete failed: "+error.message);return}toast("Practical deleted.");await load()};
+load();
+</script>
+</body>
+</html>
